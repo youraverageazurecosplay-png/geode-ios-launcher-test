@@ -1,0 +1,95 @@
+name: Build test IPA
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: "0 6 * * *"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout build configuration
+        uses: actions/checkout@v4
+
+      - name: Clone upstream launcher
+        uses: actions/checkout@v4
+        with:
+          repository: geode-sdk/ios-launcher
+          ref: main
+          submodules: recursive
+          path: upstream
+
+      - name: Check whether an upstream update needs a scheduled build
+        id: source
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          source_sha="$(git -C upstream rev-parse HEAD)"
+          echo "sha=$source_sha" >> "$GITHUB_OUTPUT"
+
+          if [[ "$GITHUB_EVENT_NAME" == "schedule" ]]; then
+            previous_body="$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .body 2>/dev/null || true)"
+            if grep -Fq "Upstream commit: $source_sha" <<< "$previous_body"; then
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              echo "Upstream source has not changed; skipping scheduled build."
+              exit 0
+            fi
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Apply test patch
+        if: steps.source.outputs.skip != 'true'
+        working-directory: upstream
+        run: git apply "$GITHUB_WORKSPACE/patches/skip-gd-verification.patch"
+
+      - name: Install Theos and iOS toolchain
+        if: steps.source.outputs.skip != 'true'
+        run: |
+          export THEOS="$RUNNER_TEMP/theos"
+          echo "THEOS=$THEOS" >> "$GITHUB_ENV"
+          mkdir -p "$THEOS"
+          git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
+
+          arch="$(uname -m)"
+          curl -fsSL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-$arch.tar.xz" \
+            | tar -xJf - -C "$THEOS/toolchain/"
+          test -x "$THEOS/toolchain/linux/iphone/bin/clang"
+          "$THEOS/bin/install-sdk" iPhoneOS16.5
+
+      - name: Build IPA and TIPA
+        if: steps.source.outputs.skip != 'true'
+        working-directory: upstream
+        run: |
+          make package FINALPACKAGE=1 STRIP=0
+          make clean
+          make package FINALPACKAGE=1 STRIP=0 TROLLSTORE=1
+
+      - name: Publish release
+        if: steps.source.outputs.skip != 'true'
+        working-directory: upstream
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SOURCE_SHA: ${{ steps.source.outputs.sha }}
+        run: |
+          version="$(tr -d '[:space:]' < VERSION)"
+          short_sha="$SOURCE_SHA"
+          short_sha="${short_sha:0:7}"
+          tag="test-${short_sha}-${GITHUB_RUN_NUMBER}"
+          cat > "$RUNNER_TEMP/release-notes.md" <<EOF
+          Test build of upstream Geode iOS Launcher.
+
+          Upstream commit: $SOURCE_SHA
+
+          The launcher's internal Geometry Dash launch-verification prompt is skipped. iOS signing and trust checks are unchanged.
+          EOF
+          gh release create "$tag" packages/*.ipa packages/*.tipa \
+            --repo "$GITHUB_REPOSITORY" \
+            --target main \
+            --title "Test build v${version} (${short_sha})" \
+            --notes-file "$RUNNER_TEMP/release-notes.md"

@@ -1,0 +1,40 @@
+diff --git a/src/VerifyInstall.m b/src/VerifyInstall.m
+index 0000000..0000000 100644
+--- a/src/VerifyInstall.m
++++ b/src/VerifyInstall.m
+@@ -38,30 +38,11 @@
+ }
+ 
+ + (void)startVerifyGDAuth:(RootViewController*)root {
+-	UIAlertController* alert = [UIAlertController alertControllerWithTitle:@"launcher.verify-gd.title".loc message:@"launcher.verify-gd.msg".loc
+-															preferredStyle:UIAlertControllerStyleAlert];
+-
+-	UIAlertAction* launchAction = [UIAlertAction actionWithTitle:@"common.ok".loc style:UIAlertActionStyleDefault handler:^(UIAlertAction* _Nonnull action) {
+-		BOOL canLaunch = [VerifyInstall canLaunchAppWithBundleID:@"com.robtop.geometryjump"];
+-		if (!canLaunch) {
+-			UIAlertController* resultAlert = [UIAlertController alertControllerWithTitle:@"Error" message:@"launcher.verify-gd.error".loc
+-																		  preferredStyle:UIAlertControllerStyleAlert];
+-			UIAlertAction* okAction = [UIAlertAction actionWithTitle:@"common.ok".loc style:UIAlertActionStyleDefault handler:nil];
+-			[resultAlert addAction:okAction];
+-			[root presentViewController:resultAlert animated:YES completion:nil];
+-			return;
+-		}
+-		NSUserDefaults* prefs = [Utils getPrefs];
+-		[prefs setBool:YES forKey:@"UPDATE_AUTOMATICALLY"];
+-		[prefs setBool:YES forKey:@"GDVerified"];
+-		[prefs synchronize];
+-		[root updateState];
+-	}];
+-
+-	UIAlertAction* cancelAction = [UIAlertAction actionWithTitle:@"common.cancel".loc style:UIAlertActionStyleCancel handler:nil];
+-	[alert addAction:launchAction];
+-	[alert addAction:cancelAction];
+-	[root presentViewController:alert animated:YES completion:nil];
++	NSUserDefaults* prefs = [Utils getPrefs];
++	[prefs setBool:YES forKey:@"UPDATE_AUTOMATICALLY"];
++	[prefs setBool:YES forKey:@"GDVerified"];
++	[prefs synchronize];
++	[root updateState];
+ }
+ // after the user installed the patched ipa
+ + (BOOL)verifyGDInstalled {
