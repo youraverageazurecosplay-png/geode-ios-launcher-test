@@ -1,0 +1,35 @@
+{
+  "name": "Geode Test",
+  "identifier": "org.youraverageazurecosplay.geode-test",
+  "subtitle": "Test builds of the Geode iOS Launcher",
+  "description": "Unofficial test builds of Geode iOS Launcher from upstream main, with the launcher's first-run GD launch prompt skipped.",
+  "iconURL": "https://raw.githubusercontent.com/geode-sdk/ios-launcher/main/Icons/Default.png",
+  "website": "https://github.com/youraverageazurecosplay-png/geode-ios-launcher-test",
+  "featuredApps": [
+    "com.geode.launcher"
+  ],
+  "apps": [
+    {
+      "name": "Geode iOS Launcher Test",
+      "bundleIdentifier": "com.geode.launcher",
+      "developerName": "Geode SDK Team",
+      "subtitle": "Unofficial test build",
+      "localizedDescription": "Test build of the Geode iOS Launcher. The launcher's internal first-run Geometry Dash launch-verification prompt is skipped. iOS signing and trust checks are unchanged.",
+      "iconURL": "https://raw.githubusercontent.com/geode-sdk/ios-launcher/main/Icons/Default.png",
+      "tintColor": "#272727",
+      "category": "games",
+      "screenshots": [],
+      "versions": [
+        {
+          "version": "1.6.1-test.4514753-2",
+          "date": "2026-12-17T18:27:45+00:00",
+          "downloadURL": "https://github.com/youraverageazurecosplay-png/geode-ios-launcher-test/releases/download/test-4514753-2/com.geode.launcher_1.6.1.ipa",
+          "size": 13257428,
+          "minOSVersion": "14.0",
+          "localizedDescription": "Test build from upstream main (4514753-2). The launcher's internal GD launch-verification prompt is skipped; iOS signing and trust checks are unchanged."
+        }
+      ]
+    }
+  ],
+  "news": []
+}
